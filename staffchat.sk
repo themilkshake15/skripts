@@ -1,0 +1,25 @@
+options:
+    staff-permission: survival.staff
+
+command /staffchat [<text>]:
+    permission: {@staff-permission}
+    executable by: players
+    trigger:
+        if arg-1 is set:
+            loop all players:
+                if loop-player has permission "{@staff-permission}":
+                    send "&8[&bStaff&8] &f%name of player%&7: &f%arg-1%" to loop-player
+            stop
+        if {staffchat.enabled::%uuid of player%} is true:
+            delete {staffchat.enabled::%uuid of player%}
+            send "&cStaff chat disabled." to player
+        else:
+            set {staffchat.enabled::%uuid of player%} to true
+            send "&aStaff chat enabled. Your messages will now go to staff." to player
+
+on chat:
+    if {staffchat.enabled::%uuid of player%} is true:
+        cancel event
+        loop all players:
+            if loop-player has permission "{@staff-permission}":
+                send "&8[&bStaff&8] &f%name of player%&7: &f%message%" to loop-player

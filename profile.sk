@@ -1,0 +1,63 @@
+command /profile [<player>]:
+    executable by: players
+    trigger:
+        if arg-1 is set:
+            set {_target} to arg-1
+        else:
+            set {_target} to player
+        set {_id} to uuid of {_target}
+        set {_seconds} to {profile.playtime::%{_id}%}
+        if {_seconds} is not set:
+            set {_seconds} to 0
+        if {_target} is online:
+            if {profile.session::%{_id}%} is set:
+                add difference between now and {profile.session::%{_id}%} to {_seconds}
+        set {_hours} to floor({_seconds} / 3600)
+        set {_minutes} to floor(({_seconds} - ({_hours} * 3600)) / 60)
+        set {_kills} to {profile.kills::%{_id}%}
+        set {_deaths} to {profile.deaths::%{_id}%}
+        set {_blocks} to {profile.blocks::%{_id}%}
+        set {_fish} to {profile.fish::%{_id}%}
+        if {_kills} is not set:
+            set {_kills} to 0
+        if {_deaths} is not set:
+            set {_deaths} to 0
+        if {_blocks} is not set:
+            set {_blocks} to 0
+        if {_fish} is not set:
+            set {_fish} to 0
+        send "&8&m----------&r &b%name of {_target}%'s Profile &8&m----------" to player
+        send "&7Playtime: &f%{_hours}%h %{_minutes}%m" to player
+        send "&7Kills: &f%{_kills}%" to player
+        send "&7Deaths: &f%{_deaths}%" to player
+        send "&7Blocks mined: &f%{_blocks}%" to player
+        send "&7Fish caught: &f%{_fish}%" to player
+        if {profile.firstjoin::%{_id}%} is set:
+            send "&7First joined: &f%{profile.firstjoin::%{_id}%}%" to player
+        if {_target} is online:
+            send "&7Status: &aOnline" to player
+        else:
+            send "&7Last seen: &f%{profile.lastseen::%{_id}%}%" to player
+
+on join:
+    set {profile.session::%uuid of player%} to now
+    if {profile.firstjoin::%uuid of player%} is not set:
+        set {profile.firstjoin::%uuid of player%} to now
+
+on quit:
+    if {profile.session::%uuid of player%} is set:
+        add difference between now and {profile.session::%uuid of player%} to {profile.playtime::%uuid of player%}
+        delete {profile.session::%uuid of player%}
+    set {profile.lastseen::%uuid of player%} to now
+
+on death:
+    if victim is a player:
+        add 1 to {profile.deaths::%uuid of victim%}
+    if attacker is a player:
+        add 1 to {profile.kills::%uuid of attacker%}
+
+on break:
+    add 1 to {profile.blocks::%uuid of player%}
+
+on fish caught:
+    add 1 to {profile.fish::%uuid of player%}

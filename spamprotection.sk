@@ -1,0 +1,25 @@
+
+options:
+    spam-limit: 5
+    spam-mute-time: 10 minutes
+
+on chat:
+    if player has permission "survival.staff":
+        stop
+
+    set {_message} to message
+    set {_uuid} to uuid of player
+
+    if {spam.lastmessage::%{_uuid}%} is {_message}:
+        add 1 to {spam.count::%{_uuid}%}
+    else:
+        set {spam.lastmessage::%{_uuid}%} to {_message}
+        set {spam.count::%{_uuid}%} to 1
+
+    if {spam.count::%{_uuid}%} >= {@spam-limit}:
+        cancel event
+        execute console command "mute %player% 10m Repeated spam"
+        delete {spam.count::%{_uuid}%}
+        delete {spam.lastmessage::%{_uuid}%}
+        send "&cYou have been muted for 10 minutes for repeating the same message."
+ 

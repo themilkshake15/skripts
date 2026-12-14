@@ -1,0 +1,22 @@
+options:
+    staff-permission: survival.staff
+
+command /warn <player> <text>:
+    permission: {@staff-permission}
+    executable by: players
+    trigger:
+        if arg-1 is player:
+            if uuid of arg-1 is uuid of player:
+                send "&cYou cannot warn yourself." to player
+                stop
+        add 1 to {warnings.count::%uuid of arg-1%}
+        set {_count} to {warnings.count::%uuid of arg-1%}
+        add 1 to {modlogs.count::%uuid of arg-1%}
+        set {_log} to {modlogs.count::%uuid of arg-1%}
+        set {modlogs::%uuid of arg-1%::%{_log}%} to "&cWarning &7by &f%name of player%&7: &f%arg-2%"
+        set {warnings::%uuid of arg-1%::%{_count}%::reason} to arg-2
+        set {warnings::%uuid of arg-1%::%{_count}%::staff} to name of player
+        set {warnings::%uuid of arg-1%::%{_count}%::time} to now
+        send "&cYou have been warned by &f%name of player%&c. Reason: &f%arg-2%" to arg-1
+        send "&aWarning issued to &f%name of arg-1%&a. Total warnings: &f%{_count}%" to player
+        add "&cWarning &7for %name of arg-1%&7 by %name of player%&7: %arg-2%" to {modlogs::%uuid of arg-1%::*}

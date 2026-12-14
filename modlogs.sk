@@ -1,0 +1,19 @@
+options:
+    staff-permission: survival.staff
+
+command /modlogs <player>:
+    permission: {@staff-permission}
+    executable by: players
+    trigger:
+        set {_id} to uuid of arg-1
+        send "&8&m----------&r &cModeration Logs: &f%name of arg-1% &8&m----------" to player
+        set {_found} to 0
+        if {warnings.count::%{_id}%} is set:
+            send "&eWarnings: &f%{warnings.count::%{_id}%}%" to player
+        else:
+            send "&eWarnings: &f0" to player
+        loop {modlogs::%{_id}%::*}:
+            send "&7- %loop-value%" to player
+            add 1 to {_found}
+        if {_found} is 0:
+            send "&7No moderation records stored by this system." to player

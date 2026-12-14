@@ -1,0 +1,231 @@
+options:
+    staff-permission: survival.staff
+    report-cooldown: 60 seconds
+
+command /report <player>:
+    executable by: players
+    trigger:
+        if uuid of arg-1 is uuid of player:
+            send "&cYou cannot report yourself." to player
+            stop
+
+        if {report.cooldown::%uuid of player%} is set:
+            if difference between now and {report.cooldown::%uuid of player%} is less than {@report-cooldown}:
+                send "&cPlease wait before submitting another report." to player
+                stop
+
+        set {_gui} to a new chest inventory with 3 rows named "&8Report a player"
+        set slot 10 of {_gui} to paper named "&eChat abuse" with lore "&7Harassment, insults or spam"
+        set slot 12 of {_gui} to iron sword named "&eCheating" with lore "&7Hacks or unfair advantages"
+        set slot 14 of {_gui} to tnt named "&eGriefing" with lore "&7Stealing or damaging builds"
+        set slot 16 of {_gui} to book named "&eOther" with lore "&7Another rule violation"
+        open {_gui} to player
+        set {report.target.uuid::%uuid of player%} to uuid of arg-1
+        set {report.target.name::%uuid of player%} to name of arg-1
+
+on inventory click:
+    if name of player's current inventory is "&8Report a player":
+        cancel event
+        if name of event-inventory is "&8Report a player":
+            set {_targetUUID} to {report.target.uuid::%uuid of player%}
+            set {_targetName} to {report.target.name::%uuid of player%}
+
+            if {_targetUUID} is not set:
+                close player's inventory
+                send "&cYour report session expired. Run /report again." to player
+                stop
+
+            set {_reason} to ""
+            if index of event-slot is 10:
+                set {_reason} to "Chat abuse"
+            else if index of event-slot is 12:
+                set {_reason} to "Cheating"
+            else if index of event-slot is 14:
+                set {_reason} to "Griefing"
+            else if index of event-slot is 16:
+                set {_reason} to "Other"
+
+            if {_reason} is "":
+                stop
+
+            if {reports.total} is not set:
+                set {reports.total} to 0
+            add 1 to {reports.total}
+            set {_id} to {reports.total}
+
+            set {reports::%{_id}%::reporter} to uuid of player
+            set {reports::%{_id}%::reporter-name} to name of player
+            set {reports::%{_id}%::target} to {_targetUUID}
+            set {reports::%{_id}%::target-name} to {_targetName}
+            set {reports::%{_id}%::reason} to {_reason}
+            set {reports::%{_id}%::time} to now
+            set {reports::%{_id}%::status} to "Open"
+            set {report.cooldown::%uuid of player%} to now
+
+            delete {report.target.uuid::%uuid of player%}
+            delete {report.target.name::%uuid of player%}
+            close player's inventory
+
+            send "&aYour report has been submitted. Reference: &f#%{_id}%" to player
+
+            loop all players:
+                if loop-player has permission "{@staff-permission}":
+                    send "&8[&cReport&8] &f%name of player% &7reported &f%{_targetName}% &7for &e%{_reason}% &8(#%{_id}%)" to loop-player
+
+            add "&7Report #%{_id}% submitted against %{_targetName}% (%{_reason}%)" to {modlogs::%uuid of player%::*}
+
+on inventory drag:
+    if name of player's current inventory is "&8Report a player":
+        cancel event
+
+function openReports(p: player, page: number):
+    set {_gui} to a new chest inventory with 6 rows named "&8Open Reports"
+    delete {reports.gui.slot::%uuid of {_p}%::*}
+
+    set {_start} to (({_page} - 1) * 45) + 1
+    set {_end} to {_start} + 44
+    set {_slot} to 0
+    set {_openIndex} to 0
+
+    if {reports.total} is set:
+        set {_reportID} to {reports.total}
+        while {_reportID} > 0:
+            if {reports::%{_reportID}%::status} is "Open":
+                add 1 to {_openIndex}
+
+                if {_openIndex} is between {_start} and {_end}:
+                    set {_slot} to {_openIndex} - {_start}
+                    set slot {_slot} of {_gui} to paper named "&cReport #%{_reportID}%" with lore "&7%{reports::%{_reportID}%::reporter-name}% -> %{reports::%{_reportID}%::target-name}% | %{reports::%{_reportID}%::reason}%"
+                    set {reports.gui.slot::%uuid of {_p}%::%{_slot}%} to {_reportID}
+
+                if {_openIndex} > {_end}:
+                    stop loop
+            subtract 1 from {_reportID}
+
+    if {_openIndex} is 0:
+        set slot 22 of {_gui} to barrier named "&cNo open reports" with lore "&7There are currently no open reports."
+
+    set slot 4 of {_gui} to clock named "&ePage %{_page}%"
+    if {_page} > 1:
+        set slot 45 of {_gui} to arrow named "&ePrevious page"
+    if {_openIndex} > {_end}:
+        set slot 53 of {_gui} to arrow named "&eNext page"
+    set slot 49 of {_gui} to barrier named "&cClose"
+
+    set {reports.page::%uuid of {_p}%} to {_page}
+    open {_gui} to {_p}
+
+command /reports [<number>]:
+    permission: {@staff-permission}
+    executable by: players
+    trigger:
+        set {_page} to 1
+        if arg-1 is set:
+            if arg-1 is greater than 0:
+                set {_page} to arg-1
+        openReports(player, {_page})
+
+on inventory click:
+    if name of player's current inventory is "&8Open Reports":
+        cancel event
+        if name of event-inventory is "&8Open Reports":
+            if index of event-slot is 49:
+                close player's inventory
+                stop
+
+            if index of event-slot is 45:
+                set {_page} to {reports.page::%uuid of player%}
+                if {_page} is greater than 1:
+                    subtract 1 from {_page}
+                    openReports(player, {_page})
+                stop
+
+            if index of event-slot is 53:
+                set {_page} to {reports.page::%uuid of player%}
+                add 1 to {_page}
+                openReports(player, {_page})
+                stop
+
+            set {_id} to {reports.gui.slot::%uuid of player%::%index of event-slot%}
+            if {_id} is set:
+                set {reports.view::%uuid of player%} to {_id}
+
+                set {_detail} to a new chest inventory with 3 rows named "&8Report Details"
+                set slot 10 of {_detail} to book named "&eReporter" with lore "&7%{reports::%{_id}%::reporter-name}%"
+                set slot 13 of {_detail} to paper named "&eReported player" with lore "&7%{reports::%{_id}%::target-name}%"
+                set slot 16 of {_detail} to paper named "&eReason" with lore "&7%{reports::%{_id}%::reason}%"
+                set slot 20 of {_detail} to clock named "&eSubmitted" with lore "&7%{reports::%{_id}%::time}%"
+                set slot 18 of {_detail} to arrow named "&eBack to reports"
+                set slot 22 of {_detail} to lime dye named "&aClose this report" with lore "&7Mark this report as handled."
+                set slot 26 of {_detail} to barrier named "&cClose menu"
+                open {_detail} to player
+
+on inventory click:
+    if name of player's current inventory is "&8Report Details":
+        cancel event
+        if name of event-inventory is "&8Report Details":
+            if index of event-slot is 26:
+                close player's inventory
+                stop
+
+            if index of event-slot is 18:
+                set {_page} to {reports.page::%uuid of player%}
+                if {_page} is not set:
+                    set {_page} to 1
+                openReports(player, {_page})
+                stop
+
+            if index of event-slot is 22:
+                set {_id} to {reports.view::%uuid of player%}
+                if {_id} is not set:
+                    close player's inventory
+                    send "&cThat report could not be found." to player
+                    stop
+
+                if {reports::%{_id}%::status} is "Open":
+                    set {reports::%{_id}%::status} to "Closed"
+                    set {reports::%{_id}%::closed-by} to name of player
+                    set {reports::%{_id}%::closed-at} to now
+                    send "&aReport #%{_id}% has been closed." to player
+                    add "&7Closed report #%{_id}%" to {modlogs::%uuid of player%::*}
+                else:
+                    send "&eThat report was already closed." to player
+
+                set {_page} to {reports.page::%uuid of player%}
+                if {_page} is not set:
+                    set {_page} to 1
+                openReports(player, {_page})
+
+on inventory drag:
+    if name of player's current inventory is "&8Open Reports":
+        cancel event
+    else if name of player's current inventory is "&8Report Details":
+        cancel event
+
+on inventory close:
+    if name of event-inventory is "&8Report a player":
+        delete {report.target.uuid::%uuid of player%}
+        delete {report.target.name::%uuid of player%}
+    else if name of event-inventory is "&8Report Details":
+        delete {reports.view::%uuid of player%}
+
+command /reportclose <number>:
+    permission: {@staff-permission}
+    executable by: players
+    trigger:
+        if {reports::%arg-1%::status} is not "Open":
+            send "&cThat report does not exist or is already closed." to player
+            stop
+
+        set {reports::%arg-1%::status} to "Closed"
+        set {reports::%arg-1%::closed-by} to name of player
+        set {reports::%arg-1%::closed-at} to now
+        send "&aReport #%arg-1% has been closed." to player
+        add "&7Closed report #%arg-1%" to {modlogs::%uuid of player%::*}
+
+on quit:
+    delete {report.target.uuid::%uuid of player%}
+    delete {report.target.name::%uuid of player%}
+    delete {reports.gui.slot::%uuid of player%::*}
+    delete {reports.view::%uuid of player%}
+    delete {reports.page::%uuid of player%}

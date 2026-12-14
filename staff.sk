@@ -1,0 +1,16 @@
+options:
+    staff-permission: survival.staff
+
+command /staff:
+    executable by: players
+    trigger:
+        send "&8&m----------&r &bOnline Staff &8&m----------" to player
+        set {_count} to 0
+        loop all players:
+            if loop-player has permission "{@staff-permission}":
+                add 1 to {_count}
+                send "&a● &f%name of loop-player%" to player
+        if {_count} is 0:
+            send "&7No staff members are currently online." to player
+        else:
+            send "&7Online staff: &f%{_count}%" to player

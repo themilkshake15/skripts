@@ -1,0 +1,25 @@
+command /help:
+    executable by: players
+    trigger:
+        send "&8&m----------&r &bSurvival Help &8&m----------" to player
+        send "&eHomes" to player
+        send "&f/sethome &7- Save your current location." to player
+        send "&f/home &7- Teleport to your home." to player
+        send "&f/delhome &7- Delete a home." to player
+        send "&eTeleportation" to player
+        send "&f/tpa <player> &7- Request to teleport to a player." to player
+        send "&f/tpaccept &7- Accept a teleport request." to player
+        send "&f/tpdeny &7- Deny a teleport request." to player
+        send "&eCommunity" to player
+        send "&f/report <player> &7- Report a rule violation." to player
+        send "&f/profile [player] &7- View player statistics." to player
+        send "&f/msg <player> <message> &7- Send a private message." to player
+        send "&f/spawn &7- Return to spawn." to player
+        send "&7Some commands may depend on your rank or server settings." to player
+        if player has permission "survival.staff":
+            send "&cStaff commands" to player
+            send "&f/warn <player> <reason> &7- Issue a warning." to player
+            send "&f/staff &7- View online staff." to player
+            send "&f/staffchat <message> &7- Toggle or send staff chat." to player
+            send "&f/modlogs <player> &7- View moderation records." to player
+            send "&f/reports &7- View open reports." to player

@@ -1,0 +1,113 @@
+
+on command with priority monitor:
+    if sender is not a player:
+        stop
+
+    if sender does not have permission "{@staff-permission}":
+        stop
+
+    set {_staff} to name of sender
+    set {_raw} to full command
+
+    if {_raw} starts with "/":
+        set {_raw} to subtext of {_raw} from characters 2 to (length of {_raw})
+
+    set {_parts::*} to {_raw} split at " "
+
+    if size of {_parts::*} < 2:
+        stop
+
+    set {_label} to {_parts::1}
+
+    if {_label} contains ":":
+        set {_labelParts::*} to {_label} split at ":"
+        set {_label} to {_labelParts::2}
+
+    if {_label} is "ban" or "eban" or "tempban" or "etempban":
+        set {_targetInput} to {_parts::2}
+
+        if {_label} is "tempban" or "etempban":
+            if size of {_parts::*} < 3:
+                stop
+            if {_parts::3} is not set:
+                stop
+
+        set {_target} to offline player named {_targetInput}
+
+        if {_target} is not set:
+            stop
+
+        set {_id} to "%uuid of {_target}%"
+
+        if {_id} is not set:
+            stop
+
+        set {_targetName} to name of {_target}
+
+        if {_targetName} is not set:
+            set {_targetName} to {_targetInput}
+
+        set {_wasBanned} to false
+
+        if {_target} is banned:
+            set {_wasBanned} to true
+
+        set {_duration} to "Permanent"
+        set {_reasonStart} to 3
+
+        if {_label} is "tempban" or "etempban":
+            set {_duration} to {_parts::3}
+            set {_reasonStart} to 4
+
+        set {_reason} to checkHistoryTail({_raw}, {_reasonStart}, "No reason supplied")
+
+        wait 2 ticks
+
+        if {_wasBanned} is true:
+            recordCheckHistoryBan({_id}, {_targetName}, {_staff}, {_duration}, {_reason}, "Already banned before command; result not verified")
+        else if {_target} is banned:
+            recordCheckHistoryBan({_id}, {_targetName}, {_staff}, {_duration}, {_reason}, "Banned according to server ban list after command")
+        else:
+            recordCheckHistoryBan({_id}, {_targetName}, {_staff}, {_duration}, {_reason}, "Not confirmed by server ban list")
+
+    else if {_label} is "mute" or "emute" or "silence" or "esilence":
+        set {_targetInput} to {_parts::2}
+        set {_target} to offline player named {_targetInput}
+
+        if {_target} is not set:
+            stop
+
+        set {_id} to "%uuid of {_target}%"
+
+        if {_id} is not set:
+            stop
+
+        set {_targetName} to name of {_target}
+
+        if {_targetName} is not set:
+            set {_targetName} to {_targetInput}
+
+        set {_details} to checkHistoryTail({_raw}, 3, "No additional arguments supplied")
+
+        recordCheckHistoryMute({_id}, {_targetName}, {_staff}, {_details})
+
+    else if {_label} is "unban" or "eunban" or "pardon" or "epardon" or "unmute" or "eunmute":
+        set {_targetInput} to {_parts::2}
+        set {_target} to offline player named {_targetInput}
+
+        if {_target} is not set:
+            stop
+
+        set {_id} to "%uuid of {_target}%"
+
+        if {_id} is not set:
+            stop
+
+        set {_targetName} to name of {_target}
+
+        if {_targetName} is not set:
+            set {_targetName} to {_targetInput}
+
+        set {_details} to checkHistoryTail({_raw}, 3, "No additional arguments supplied")
+
+        recordCheckHistoryAction({_id}, {_targetName}, {_staff}, {_label}, {_details})

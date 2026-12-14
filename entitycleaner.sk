@@ -1,0 +1,252 @@
+
+options:
+    cleaner-permission: survival.staff
+    cleaner-interval: 5 minutes
+    cleaner-warning: 30 seconds
+    cleaner-minimum-age: 30 seconds
+
+function isJunkItemType(t: itemtype) :: boolean:
+    if {_t} is cobblestone:
+        return true
+    if {_t} is cobbled deepslate:
+        return true
+    if {_t} is deepslate:
+        return true
+    if {_t} is dirt:
+        return true
+    if {_t} is coarse dirt:
+        return true
+    if {_t} is granite:
+        return true
+    if {_t} is diorite:
+        return true
+    if {_t} is andesite:
+        return true
+    if {_t} is tuff:
+        return true
+    if {_t} is calcite:
+        return true
+    if {_t} is netherrack:
+        return true
+    if {_t} is basalt:
+        return true
+    if {_t} is blackstone:
+        return true
+    if {_t} is gravel:
+        return true
+    if {_t} is sand:
+        return true
+    if {_t} is red sand:
+        return true
+    if {_t} is dripstone block:
+        return true
+    if {_t} is mossy cobblestone:
+        return true
+    if {_t} is stone:
+        return true
+
+    if {_t} is rotten flesh:
+        return true
+    if {_t} is poisonous potato:
+        return true
+    if {_t} is spider eye:
+        return true
+    if {_t} is wheat seeds:
+        return true
+    if {_t} is beetroot seeds:
+        return true
+    if {_t} is melon seeds:
+        return true
+    if {_t} is pumpkin seeds:
+        return true
+    if {_t} is dead bush:
+        return true
+    if {_t} is stick:
+        return true
+
+    if {_t} is wooden sword:
+        return true
+    if {_t} is wooden pickaxe:
+        return true
+    if {_t} is wooden axe:
+        return true
+    if {_t} is wooden shovel:
+        return true
+    if {_t} is wooden hoe:
+        return true
+
+    if {_t} is stone sword:
+        return true
+    if {_t} is stone pickaxe:
+        return true
+    if {_t} is stone axe:
+        return true
+    if {_t} is stone shovel:
+        return true
+    if {_t} is stone hoe:
+        return true
+
+    if {_t} is golden sword:
+        return true
+    if {_t} is golden pickaxe:
+        return true
+    if {_t} is golden axe:
+        return true
+    if {_t} is golden shovel:
+        return true
+    if {_t} is golden hoe:
+        return true
+
+    if {_t} is iron sword:
+        return true
+    if {_t} is iron pickaxe:
+        return true
+    if {_t} is iron axe:
+        return true
+    if {_t} is iron shovel:
+        return true
+    if {_t} is iron hoe:
+        return true
+
+    if {_t} is diamond sword:
+        return true
+    if {_t} is diamond pickaxe:
+        return true
+    if {_t} is diamond axe:
+        return true
+    if {_t} is diamond shovel:
+        return true
+    if {_t} is diamond hoe:
+        return true
+
+    return false
+
+function runEntityCleaner(ignoreAge: boolean):
+    set {_removed} to 0
+
+    loop all dropped items:
+        set {_item} to item of loop-entity
+
+        if {_item} is set:
+            if {_ignoreAge} is true:
+                set {_oldEnough} to true
+            else:
+                if time lived of loop-entity is greater than or equal to {@cleaner-minimum-age}:
+                    set {_oldEnough} to true
+                else:
+                    set {_oldEnough} to false
+
+            if {_oldEnough} is true:
+                if isJunkItemType(type of {_item}) is true:
+                    if name of {_item} is not set:
+                        if lore of {_item} is not set:
+                            if {_item} is not enchanted:
+                                if {_item} is not unbreakable:
+                                    delete loop-entity
+                                    add 1 to {_removed}
+
+    set {entitycleaner::last-removed} to {_removed}
+    add {_removed} to {entitycleaner::total-removed}
+    set {entitycleaner::last-run} to now
+
+every {@cleaner-interval}:
+    if {entitycleaner::enabled} is true:
+        set {_generation} to {entitycleaner::generation}
+
+        broadcast "&e&lItem Cleaner &8» &7Ground junk will be cleaned in {@cleaner-warning}."
+
+        wait {@cleaner-warning}
+
+        if {entitycleaner::enabled} is true:
+            if {entitycleaner::generation} is {_generation}:
+                runEntityCleaner(false)
+                broadcast "&e&lItem Cleaner &8» &7Removed &f%{entitycleaner::last-removed}% &7junk item entities."
+
+command /entitycleaner [<text>]:
+    executable by: players and console
+    trigger:
+        if sender is a player:
+            if sender does not have permission "{@cleaner-permission}":
+                send "&cYou don't have permission to use this command." to sender
+                stop
+
+        if arg-1 is not set:
+            send "&8&m--------------------------------" to sender
+            send "&e&lEntity Cleaner" to sender
+            send "&7Status: &f%{entitycleaner::enabled}%" to sender
+            send "&7Interval: &f{@cleaner-interval}" to sender
+            send "&7Warning: &f{@cleaner-warning}" to sender
+            send "&7Minimum item age: &f{@cleaner-minimum-age}" to sender
+            send "&7" to sender
+            send "&e/entitycleaner enable &8- &7Enable automatic cleanup" to sender
+            send "&e/entitycleaner disable &8- &7Disable automatic cleanup" to sender
+            send "&e/entitycleaner toggle &8- &7Toggle automatic cleanup" to sender
+            send "&e/entitycleaner clear &8- &7Run cleanup immediately" to sender
+            send "&e/entitycleaner stats &8- &7View cleanup statistics" to sender
+            send "&8&m--------------------------------" to sender
+            stop
+
+        if arg-1 is "enable":
+            if {entitycleaner::enabled} is true:
+                send "&eEntity Cleaner is already enabled." to sender
+                stop
+            set {entitycleaner::enabled} to true
+            add 1 to {entitycleaner::generation}
+            send "&aAutomatic entity cleanup enabled." to sender
+            stop
+
+        if arg-1 is "disable":
+            if {entitycleaner::enabled} is false:
+                send "&eEntity Cleaner is already disabled." to sender
+                stop
+            set {entitycleaner::enabled} to false
+            add 1 to {entitycleaner::generation}
+            send "&cAutomatic entity cleanup disabled." to sender
+            stop
+
+        if arg-1 is "toggle":
+            if {entitycleaner::enabled} is true:
+                set {entitycleaner::enabled} to false
+                add 1 to {entitycleaner::generation}
+                send "&cAutomatic entity cleanup disabled." to sender
+            else:
+                set {entitycleaner::enabled} to true
+                add 1 to {entitycleaner::generation}
+                send "&aAutomatic entity cleanup enabled." to sender
+            stop
+
+        if arg-1 is "clear":
+            runEntityCleaner(true)
+            send "&aCleanup finished. Removed &f%{entitycleaner::last-removed}% &ajunk item entities." to sender
+            stop
+
+        if arg-1 is "stats":
+            send "&8&m--------------------------------" to sender
+            send "&e&lEntity Cleaner Statistics" to sender
+            send "&7Total removed: &f%{entitycleaner::total-removed}%" to sender
+            send "&7Last cleanup: &f%{entitycleaner::last-removed}%" to sender
+
+            if {entitycleaner::last-run} is set:
+                send "&7Last run: &f%{entitycleaner::last-run}%" to sender
+            else:
+                send "&7Last run: &fNever" to sender
+
+            send "&8&m--------------------------------" to sender
+            stop
+
+        send "&cUnknown subcommand. Use /entitycleaner for help." to sender
+
+on load:
+    if {entitycleaner::enabled} is not set:
+        set {entitycleaner::enabled} to true
+
+    if {entitycleaner::total-removed} is not set:
+        set {entitycleaner::total-removed} to 0
+
+    if {entitycleaner::last-removed} is not set:
+        set {entitycleaner::last-removed} to 0
+
+    if {entitycleaner::generation} is not set:
+        set {entitycleaner::generation} to 0
+
+    add 1 to {entitycleaner::generation}
